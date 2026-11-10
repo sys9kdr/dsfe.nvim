@@ -5,7 +5,7 @@ local M = { config = { show_hidden = true, default_keymaps = true } }
 ---(Re)render a directory into an explorer buffer; public for tests and in-place reload (:edit wipes nofile buffers).
 ---@param buf integer buffer handle, or 0 for the current buffer
 ---@param path? string directory to list; defaults to the buffer's b:dsfe_dirname
-function M.render(buf, path)
+function M.render(buf, path) -- TODO: um I missing Ctrl-O/Ctrl-I moving with this change?
 	path = path or vim.b[buf].dsfe_dirname
 	if not path then return end
 	local f = uv.fs_scandir(path)
@@ -35,7 +35,7 @@ function M.render(buf, path)
 	api.nvim_buf_set_lines(buf, 0, -1, true, dirs)
 	bo.filetype = "dsfe"
 	bo.buftype = "nofile"
-	bo.bufhidden = "wipe"
+	bo.bufhidden = "unload"
 	bo.buflisted = false
 	bo.swapfile = false
 	bo.modified = false
@@ -46,7 +46,9 @@ end
 
 ---@param ev vim.api.keyset.create_autocmd.callback_args
 local function init(ev)
-	if vim.bo[ev.buf].buftype ~= "" then return end
+	local bo = vim.bo[ev.buf]
+	-- re-entering our own unloaded buffer (bufhidden=unload) must re-render: the contents were dropped
+	if bo.buftype ~= "" and bo.filetype ~= "dsfe" then return end
 	M.render(ev.buf, ev.file)
 end
 

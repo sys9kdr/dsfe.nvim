@@ -52,7 +52,7 @@ describe("directory opening", function()
 		api.nvim_command("edit " .. tmpdir)
 		assert_eq(vim.bo.filetype, "dsfe", "filetype is dsfe")
 		assert_eq(vim.bo.buftype, "nofile", "buftype is nofile")
-		assert_eq(vim.bo.bufhidden, "wipe", "bufhidden is wipe")
+		assert_eq(vim.bo.bufhidden, "unload", "bufhidden is unload")
 		assert_true(not vim.bo.buflisted, "buflisted is false")
 	end)
 
