@@ -185,6 +185,41 @@ describe("blank buffer", function()
 	end)
 end)
 
+describe("late setup with an entered directory buffer", function()
+	-- Managers that run config() at VimEnter (e.g. yap) call setup() after the argv buffer's
+	-- first BufEnter already fired. setup() must render that buffer instead of waiting for a
+	-- reopen. Clearing the autocmds simulates the state before setup() has run.
+	local tmpdir = vim.uv.os_tmpdir() .. "/dsfe_late_setup_" .. tostring(vim.uv.hrtime())
+	vim.uv.fs_mkdir(tmpdir, 493)
+	local fd = vim.uv.fs_open(tmpdir .. "/late.txt", "w", 420)
+	if fd then vim.uv.fs_close(fd) end
+
+	it("renders the already-entered directory", function()
+		api.nvim_command("edit " .. tmpdir)
+		api.nvim_command("bwipeout!")
+		api.nvim_clear_autocmds({ group = "_dsfe_" })
+		api.nvim_command("edit " .. tmpdir)
+		assert_eq(vim.bo.filetype, "", "directory buffer stays plain without the autocmd")
+		require("dsfe").setup()
+		assert_eq(vim.bo.filetype, "dsfe", "setup rendered the entered directory")
+		local has_late = false
+		for _, l in ipairs(api.nvim_buf_get_lines(0, 0, -1, false)) do
+			if l == "late.txt" then has_late = true end
+		end
+		assert_true(has_late, "contains late.txt")
+	end)
+
+	it("leaves a blank current buffer for the autocmd to handle", function()
+		api.nvim_command("enew")
+		require("dsfe").setup()
+		assert_eq(vim.bo.filetype, "", "blank buffer untouched by setup")
+		assert_eq(vim.bo.buftype, "", "blank buftype untouched by setup")
+	end)
+
+	vim.uv.fs_unlink(tmpdir .. "/late.txt")
+	vim.uv.fs_rmdir(tmpdir)
+end)
+
 print(string.format("\n%d passed, %d failed", passed, failed))
 if failed > 0 then
 	vim.cmd("cq")
