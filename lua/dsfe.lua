@@ -69,15 +69,6 @@ function M.setup(c)
 		pattern = "*",
 		callback = init,
 	})
-
-	-- A manager that calls setup() from its VimEnter hook (yap defers `config` there) registers the
-	-- autocmd after the first BufEnter already fired, leaving a `nvim .` directory buffer unrendered
-	-- until it is reopened. Render an already-entered directory buffer here instead. Managers that
-	-- call setup() before startup keep the blank initial buffer, so the autocmd above still handles
-	-- the entry exactly once.
-	local curbuf = api.nvim_get_current_buf()
-	local name = api.nvim_buf_get_name(curbuf)
-	if vim.bo[curbuf].buftype == "" and vim.fn.isdirectory(name) == 1 then M.render(curbuf, name) end
 end
 
 return M
